@@ -10,6 +10,8 @@ For a detailed explanation of the techniques implemented in this demo, see my bl
   <img src="Results/Bistro.png" width="100%"/>
 </p>
 
+<br>
+
 ## Features
 
 The demo features an interactive UI that allows the user to:
@@ -23,6 +25,8 @@ The demo features an interactive UI that allows the user to:
 - Switch between linear and logarithmic depth slicing.
 - Enable or disable stochastic light culling.
 - Adjust stochastic light culling parameters.
+
+<br>
 
 ## Configuration
 
@@ -90,6 +94,8 @@ Launch the demo.
   <img src="Results/sibenik.png" width="49%"/>
   <img src="Results/sibenik_HeatMap.png" width="49%"/>
 </p>
+
+<br>
 
 ## References
 
