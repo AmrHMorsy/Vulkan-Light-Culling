@@ -7,7 +7,7 @@ For a detailed explanation of the techniques implemented in this demo, see my bl
 <br>
 
 <p align="center">
-  <img src="Results/Bistro.png" width="100%"/>
+  <img src="Results/Hero.png" width="100%"/>
 </p>
 
 <br>
