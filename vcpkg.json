@@ -1,0 +1,10 @@
+{
+    "name": "light-culling-demo",
+    "version": "1.0.0",
+    "dependencies": [
+        "assimp",
+        "glfw3",
+        "spirv-cross",
+        "eigen3"
+    ]
+}

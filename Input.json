@@ -1,0 +1,11 @@
+{
+    "scene": {
+        "name": "sibenik.obj",
+        "folderName": "sibenik"
+    },
+    "LightCullingConfigs": {
+        "tileResolution": "16x16",
+        "workDistributionStrategy": "gather"
+    },
+    "numLights": 100
+}

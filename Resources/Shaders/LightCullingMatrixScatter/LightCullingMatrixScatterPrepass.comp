@@ -1,0 +1,137 @@
+#version 450
+
+const int MAX_NUM_THREADS_PER_WORKGROUP = 1024;
+
+const uint DEPTH_SLICING_LINEAR          = 1u << 6 ;
+const uint DEPTH_SLICING_LOGARITHMIC     = 1u << 7 ;
+const uint LIGHT_CULLING_25D             = 1u << 8 ;
+
+layout(local_size_x_id = 0, local_size_y_id = 1) in;
+
+layout(binding = 0) uniform sampler2D depthTexture;
+
+layout(std140, binding = 1) uniform LightCullingMatrixScatterPrepassUniformVariables{
+    float cameraNearPlane;
+    float cameraFarPlane;
+    uvec2 numTiles2D;
+    uint numCellsPerTile;
+    uint flags;
+    uvec2 tileResolution;
+    uint numLights;
+    vec3 padding;
+};
+
+layout(std430, binding = 2) buffer TileDepthMinMax{
+    vec2 tileDepthMinMax[];
+};
+
+layout(std430, binding = 3) buffer TilesGeometryBitMask{
+    uint tilesGeometryBitMask[];
+};
+
+layout(std430, binding = 4) buffer TileLightCount {
+    uint tileLightCount[];
+};
+
+layout(std430, binding = 5) buffer MaxLightCountBuffer{
+    uint globalMaxLightCount;
+};
+
+layout(std430, binding = 6) buffer LightTileIndices{
+    int lightTileIndices[];
+};
+
+shared uint geometryBitMask;
+shared vec2 threadDepths[MAX_NUM_THREADS_PER_WORKGROUP];
+
+uint ComputeCellIndexLinearly(float depth, float minDepth, float maxDepth)
+{
+    if(abs(maxDepth - minDepth) < 1e-5)
+        return 0;
+    
+    float depth01 = (depth - minDepth) / (maxDepth - minDepth);
+    uint cellIndex = uint(round(depth01 * float(numCellsPerTile)));
+    return clamp(cellIndex, 0u, numCellsPerTile - 1u);
+}
+
+uint ComputeCellIndexLogarithmically(float depth, float minDepth, float maxDepth)
+{
+    if (abs(maxDepth - minDepth) < 1e-5)
+        return 0;
+        
+    float den = max(maxDepth / minDepth, 1.0001);
+    float num = max(depth / minDepth, 1.0001);
+    float depth01 = log(num) / log(den);
+    uint cellIndex = uint(round(depth01 * float(numCellsPerTile)));
+    
+    return max(min(cellIndex, numCellsPerTile - 1u), 0);
+}
+
+uint ComputeCellIndex(float depth, float minDepth, float maxDepth)
+{
+    if((flags & DEPTH_SLICING_LINEAR) != 0u)
+        return ComputeCellIndexLinearly(depth, minDepth, maxDepth);
+    else if((flags & DEPTH_SLICING_LOGARITHMIC) != 0u)
+        return ComputeCellIndexLogarithmically(depth, minDepth, maxDepth);
+    else
+        return 0;
+}
+
+float LinearizeDepth(float depth)
+{
+    float z = depth * 2.0 - 1.0;
+    return (2.0 * cameraNearPlane * cameraFarPlane) / (cameraFarPlane + cameraNearPlane - z * (cameraFarPlane - cameraNearPlane));
+}
+
+void main()
+{
+    uint totalNumTiles = numTiles2D.x * numTiles2D.y;
+    
+    uint numThreadsPerWorkGroup = gl_WorkGroupSize.x * gl_WorkGroupSize.y;
+    
+    uint threadIndex = (gl_LocalInvocationID.y * tileResolution.x) + gl_LocalInvocationID.x;
+    
+    uint tileIndex = ((gl_WorkGroupID.y * uint(numTiles2D.x)) + gl_WorkGroupID.x);
+    
+    uvec2 textureCoordinates = (gl_WorkGroupID.xy * tileResolution) + gl_LocalInvocationID.xy;
+    
+    float depth = LinearizeDepth(texelFetch(depthTexture, ivec2(textureCoordinates), 0).r);
+    
+    threadDepths[threadIndex] = vec2(depth);
+    
+    barrier();
+    
+    for(uint stride = 1; stride < numThreadsPerWorkGroup; stride*=2){
+        if(threadIndex % (stride*2) == 0){
+            float minZ = min(threadDepths[threadIndex].x, threadDepths[threadIndex + stride].x);
+            float maxZ = max(threadDepths[threadIndex].y, threadDepths[threadIndex + stride].y);
+            threadDepths[threadIndex] = vec2(minZ, maxZ);
+        }
+        barrier();
+    }
+    
+    float minDepth = threadDepths[0].x;
+    float maxDepth = threadDepths[0].y;
+    
+    if(threadIndex == 0){
+        tileDepthMinMax[tileIndex] = vec2(minDepth, maxDepth);
+        geometryBitMask = 0;
+    }
+    
+    barrier();
+    
+    if((flags & LIGHT_CULLING_25D) != 0u){
+        uint threadCellIndex = ComputeCellIndex(depth, minDepth, maxDepth);
+        atomicOr(geometryBitMask, 1u << threadCellIndex);
+        barrier();
+    }
+        
+    if(threadIndex == 0){
+        tilesGeometryBitMask[tileIndex] = geometryBitMask;
+        tileLightCount[tileIndex] = 0;
+        globalMaxLightCount = 0;
+    }
+    
+    for(uint k = threadIndex; k < numLights; k+=numThreadsPerWorkGroup)
+        lightTileIndices[(k * totalNumTiles) + tileIndex] = -1;
+}

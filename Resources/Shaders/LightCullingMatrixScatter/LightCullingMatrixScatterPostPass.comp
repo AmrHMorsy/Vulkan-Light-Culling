@@ -1,0 +1,46 @@
+#version 450
+
+layout(local_size_x_id = 0, local_size_y_id = 1) in;
+
+layout(std430, binding = 0) buffer LightTileIndices{
+    int lightTileIndices[];
+};
+
+layout(std430, binding = 1) buffer TileLightCount {
+    uint tileLightCount[];
+};
+
+layout(std430, binding = 2) buffer TileLightIndices {
+    uint tileLightIndices[];
+};
+
+layout(std140, binding = 3) uniform LightCullingPostPassScatterUniformVariables{
+    uvec2 numTiles2D;
+    uvec2 tileResolution;
+    uint numLights;
+    vec3 padding;
+};
+
+layout(std430, binding = 4) buffer MaxLightCountBuffer{
+    uint globalMaxLightCount;
+};
+
+void main()
+{
+    uint totalNumTiles = numTiles2D.x * numTiles2D.y;
+    
+    uint numThreadsPerWorkGroup = gl_WorkGroupSize.x * gl_WorkGroupSize.y;
+        
+    uint threadIndex = (gl_LocalInvocationID.y * tileResolution.x) + gl_LocalInvocationID.x;
+    
+    uint tileIndex = ((gl_WorkGroupID.y * uint(numTiles2D.x)) + gl_WorkGroupID.x);
+    
+    for(uint k = threadIndex; k < numLights; k+=numThreadsPerWorkGroup){
+        int index = lightTileIndices[(k * totalNumTiles) + tileIndex];
+        if(index != -1){
+            uint i = atomicAdd(tileLightCount[tileIndex], 1);
+            atomicMax(globalMaxLightCount, i + 1);
+            tileLightIndices[(tileIndex * numLights) + i] = k;
+        }
+    }
+}
