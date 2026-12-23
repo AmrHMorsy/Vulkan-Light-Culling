@@ -7,23 +7,7 @@ For a detailed explanation of the techniques implemented in this demo, see my bl
 <br>
 
 <p align="center">
-  <img src="Results/Bistro.png" width="49%"/>
-  <img src="Results/Bistro_HeatMap.png" width="49%"/>
-</p>
-
-<p align="center">
-  <img src="Results/San_Miguel.png" width="49%"/>
-  <img src="Results/San_Miguel_HeatMap.png" width="49%"/>
-</p>
-
-<p align="center">
-  <img src="Results/Sponza.png" width="49%"/>
-  <img src="Results/Sponza_HeatMap.png" width="49%"/>
-</p>
-
-<p align="center">
-  <img src="Results/sibenik.png" width="49%"/>
-  <img src="Results/sibenik_HeatMap.png" width="49%"/>
+  <img src="Results/Bistro.png" width="100%"/>
 </p>
 
 ## Features
@@ -82,6 +66,28 @@ Launch the demo.
 ```bash
 ./Build/LightCullingDemo
 ```
+
+## Gallery 
+
+<p align="center">
+  <img src="Results/Bistro.png" width="49%"/>
+  <img src="Results/Bistro_HeatMap.png" width="49%"/>
+</p>
+
+<p align="center">
+  <img src="Results/San_Miguel.png" width="49%"/>
+  <img src="Results/San_Miguel_HeatMap.png" width="49%"/>
+</p>
+
+<p align="center">
+  <img src="Results/Sponza.png" width="49%"/>
+  <img src="Results/Sponza_HeatMap.png" width="49%"/>
+</p>
+
+<p align="center">
+  <img src="Results/sibenik.png" width="49%"/>
+  <img src="Results/sibenik_HeatMap.png" width="49%"/>
+</p>
 
 ## References
 
